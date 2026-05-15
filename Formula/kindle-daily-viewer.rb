@@ -1,8 +1,8 @@
 class KindleDailyViewer < Formula
   desc "Serve Obsidian daily notes as plain HTML for e-ink browsers"
   homepage "https://github.com/xinyun2020/kindle-daily-viewer"
-  url "https://github.com/xinyun2020/kindle-daily-viewer/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "PLACEHOLDER_UNTIL_FIRST_RELEASE"
+  url "https://github.com/xinyun2020/kindle-daily-viewer/archive/refs/tags/v0.1.2.tar.gz"
+  sha256 "03c7c3ae9507191bee2f9ea636eb82e5d23021011ebd6cb0c6e9b3d7aaaa0bab"
   license "MIT"
 
   depends_on "python@3.12"

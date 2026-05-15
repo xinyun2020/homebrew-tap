@@ -1,0 +1,59 @@
+name: Bump Formulae
+
+on:
+  schedule:
+    - cron: "0 * * * *"  # every hour
+  workflow_dispatch: {}   # manual trigger
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        formula:
+          - name: kindle-daily-viewer
+            repo: xinyun2020/kindle-daily-viewer
+          - name: zet
+            repo: xinyun2020/zet
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          LATEST=$(gh release view --repo "${{ matrix.formula.repo }}" --json tagName -q .tagName 2>/dev/null || echo "")
+          if [ -z "$LATEST" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          CURRENT_URL=$(grep 'url "' "Formula/${{ matrix.formula.name }}.rb" | sed 's/.*url "//;s/".*//')
+          if echo "$CURRENT_URL" | grep -q "$LATEST"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "version=$LATEST" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update formula
+        if: steps.check.outputs.skip == 'false'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          FORMULA: ${{ matrix.formula.name }}
+          REPO: ${{ matrix.formula.repo }}
+        run: |
+          TARBALL_URL="https://github.com/${REPO}/archive/refs/tags/${VERSION}.tar.gz"
+          SHA256=$(curl -sL "$TARBALL_URL" | shasum -a 256 | cut -d' ' -f1)
+
+          sed -i "s|url \".*\"|url \"${TARBALL_URL}\"|" "Formula/${FORMULA}.rb"
+          sed -i "s|sha256 \".*\"|sha256 \"${SHA256}\"|" "Formula/${FORMULA}.rb"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "Formula/${FORMULA}.rb"
+          git commit -m "feat(${FORMULA}): bump to ${VERSION}" || true
+          git push
